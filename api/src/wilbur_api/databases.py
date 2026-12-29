@@ -2,7 +2,7 @@ from typing import Any
 
 from pymongo import AsyncMongoClient
 from sqlalchemy import text
-from sqlalchemy.ext.asyncio import create_async_engine
+from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 
 from wilbur_api.config import Settings
 
@@ -14,6 +14,7 @@ class Databases:
         self.postgres = create_async_engine(
             settings.postgres_url, pool_pre_ping=True, connect_args={"timeout": 5}
         )
+        self.session = async_sessionmaker(self.postgres, expire_on_commit=False)
         self.mongo_client: AsyncMongoClient[dict[str, Any]] = AsyncMongoClient(
             **settings.mongo_options, serverSelectionTimeoutMS=3000, tz_aware=True
         )

@@ -1,9 +1,11 @@
 from pathlib import Path
-from typing import Any
+from typing import Annotated, Any
 
-from pydantic import Field, SecretStr
-from pydantic_settings import BaseSettings, SettingsConfigDict
+from pydantic import Field, SecretStr, field_validator
+from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 from sqlalchemy import URL
+
+CommaSeparated = Annotated[frozenset[str], NoDecode]
 
 ENV_FILE = Path(__file__).resolve().parents[3] / ".env"
 
@@ -24,6 +26,17 @@ class Settings(BaseSettings):
     mongo_user: str = "wilbur"
     mongo_password: SecretStr = Field(min_length=1)
     mongo_db: str = "wilbur"
+
+    allowed_emails: CommaSeparated = frozenset()
+    allowed_origins: CommaSeparated = frozenset({"http://localhost:3000", "http://localhost:8010"})
+    cookie_secure: bool = True
+
+    @field_validator("allowed_emails", "allowed_origins", mode="before")
+    @classmethod
+    def split_commas(cls, value: object) -> object:
+        if isinstance(value, str):
+            return {item.strip().lower() for item in value.split(",") if item.strip()}
+        return value
 
     @property
     def postgres_url(self) -> URL:

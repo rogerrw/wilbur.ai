@@ -2,7 +2,7 @@
 
 Wilbur is an AI agent that searches for and books flights. Describe a trip in plain language, compare the options in a table, and book one after confirming the details.
 
-> **Status:** early development. The API runs, but only has health checks so far.
+> **Status:** early development. The API runs, but only has health checks and sign-in so far.
 
 ## What the MVP will do
 
@@ -32,7 +32,7 @@ Bookings will use Duffel's test mode, so no real tickets are bought.
 
 You need Docker and [uv](https://docs.astral.sh/uv/).
 
-1. Copy the settings file, then set both passwords in `.env`:
+1. Copy the settings file. In `.env`, set both passwords and add your email to `ALLOWED_EMAILS`:
 
    ```sh
    cp .env.example .env
