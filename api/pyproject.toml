@@ -4,6 +4,7 @@ version = "0.1.0"
 description = "Backend API and agent for Wilbur"
 requires-python = ">=3.12"
 dependencies = [
+    "alembic>=1.20.1",
     "asyncpg>=0.32.0",
     "fastapi>=0.170.3",
     "pydantic-settings>=2.16.4",
@@ -44,7 +45,7 @@ select = ["E", "F", "I", "UP", "B", "ASYNC", "S"]
 [tool.mypy]
 strict = true
 plugins = ["pydantic.mypy"]
-files = ["src", "tests"]
+files = ["src", "tests", "migrations"]
 
 [tool.pydantic-mypy]
 # BaseSettings fills required fields from the environment.

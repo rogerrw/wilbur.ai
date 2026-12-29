@@ -44,14 +44,28 @@ You need Docker and [uv](https://docs.astral.sh/uv/).
    docker compose up -d --wait
    ```
 
-3. Start the API:
+3. Create or update the database tables:
 
    ```sh
    cd api
+   uv run alembic upgrade head
+   ```
+
+4. Start the API, still in `api/`:
+
+   ```sh
    uv run uvicorn wilbur_api.main:create_app --factory --reload --port 8010
    ```
 
-4. Open <http://localhost:8010/health/ready>. Both databases should show `ok`.
+5. Open <http://localhost:8010/health/ready>. Both databases should show `ok`.
+
+### Changing the tables
+
+Edit `api/src/wilbur_api/models.py`, then generate a migration from `api/` and review it before applying it:
+
+```sh
+uv run alembic revision --autogenerate -m "describe the change"
+```
 
 ### Checks
 
