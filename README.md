@@ -2,7 +2,7 @@
 
 Wilbur is an AI agent that searches for and books flights. Describe a trip in plain language, compare the options in a table, and book one after confirming the details.
 
-> **Status:** design stage. There is no runnable code yet.
+> **Status:** early development. You can create an account and log in. The API can also save chats, but there are no AI replies yet.
 
 ## What the MVP will do
 
@@ -28,4 +28,72 @@ Bookings will use Duffel's test mode, so no real tickets are bought.
 
 - [Design](docs/design.md): scope, architecture, booking flow, security and build order
 
-Setup instructions will be added with the first milestone.
+## Local setup
+
+You need Docker, [uv](https://docs.astral.sh/uv/) and Node.js 24.15 or later.
+
+1. Copy the settings file. In `.env`, set both passwords and add your email to `ALLOWED_EMAILS`:
+
+   ```sh
+   cp .env.example .env
+   ```
+
+2. Start the databases:
+
+   ```sh
+   docker compose up -d --wait
+   ```
+
+3. Create or update the database tables:
+
+   ```sh
+   cd api
+   uv run alembic upgrade head
+   ```
+
+4. Start the API, still in `api/`:
+
+   ```sh
+   uv run uvicorn wilbur_api.main:create_app --factory --reload --port 8010
+   ```
+
+5. In a second terminal, start the web app:
+
+   ```sh
+   cd web
+   npm install
+   npm run dev
+   ```
+
+6. Open <http://localhost:3010> and create an account. If something isn't working, check that both databases show `ok` at <http://localhost:8010/health/ready>.
+
+### Changing the tables
+
+Edit `api/src/wilbur_api/models.py`, then generate a migration from `api/` and review it before applying it:
+
+```sh
+uv run alembic revision --autogenerate -m "describe the change"
+```
+
+### Checks
+
+Run these from `api/`:
+
+```sh
+uv run ruff format --check .
+uv run ruff check .
+uv run mypy
+uv run pytest                        # everything; needs the databases
+uv run pytest -m "not integration"   # no databases needed
+```
+
+Run these from `web/`:
+
+```sh
+npm run lint
+npm run typecheck
+npm test
+npm run e2e   # browser tests; needs Google Chrome and the databases
+```
+
+The browser tests start their own servers and use temporary databases, so your own data isn't touched.

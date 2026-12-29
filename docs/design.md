@@ -203,7 +203,7 @@ Reconciling means checking Duffel for an order with our booking ID, and handling
 - Email and password, hashed with Argon2id. Login attempts are rate limited.
 - Random session tokens in `HttpOnly`, `Secure`, `SameSite=Lax` cookies. Only a hash of the token is stored.
 - State-changing requests also check the `Origin` header.
-- Registration is limited to an allowlist of email addresses.
+- Registration is limited to an allowlist of email addresses. The MVP does not verify that the person registering owns the address, so verification is needed before Wilbur is reachable from the internet.
 
 ### Saved PII
 
@@ -231,6 +231,7 @@ Wilbur never stores card numbers. Test-mode bookings use Duffel's test balance, 
 |---|---|
 | `users` | Email, password hash, encrypted data key |
 | `sessions` | Token hash, user, expiry |
+| `login_attempts` | Email and time of recent failed logins, for rate limiting |
 | `profiles` | Encrypted name, date of birth, gender, phone, contact email, address, KTN |
 | `loyalty_accounts` | Airline code, encrypted account number |
 | `chats` | ID, owner, title, timestamps |
@@ -256,7 +257,7 @@ Wilbur never stores card numbers. Test-mode bookings use Duffel's test balance, 
 
 | Endpoint | Purpose |
 |---|---|
-| `POST /auth/register`, `/auth/login`, `/auth/logout` | Sessions |
+| `POST /auth/register`, `/auth/login`, `/auth/logout`; `GET /auth/me` | Sessions |
 | `GET, POST /chats`; `GET, DELETE /chats/{id}` | Chat list and history |
 | `POST /chats/{id}/messages` | Send a message; streams the reply over SSE |
 | `GET, PATCH /profile` | Traveler details |
