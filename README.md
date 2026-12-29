@@ -2,7 +2,7 @@
 
 Wilbur is an AI agent that searches for and books flights. Describe a trip in plain language, compare the options in a table, and book one after confirming the details.
 
-> **Status:** design stage. There is no runnable code yet.
+> **Status:** early development. The API runs, but only has health checks so far.
 
 ## What the MVP will do
 
@@ -28,4 +28,39 @@ Bookings will use Duffel's test mode, so no real tickets are bought.
 
 - [Design](docs/design.md): scope, architecture, booking flow, security and build order
 
-Setup instructions will be added with the first milestone.
+## Local setup
+
+You need Docker and [uv](https://docs.astral.sh/uv/).
+
+1. Copy the settings file, then set both passwords in `.env`:
+
+   ```sh
+   cp .env.example .env
+   ```
+
+2. Start the databases:
+
+   ```sh
+   docker compose up -d --wait
+   ```
+
+3. Start the API:
+
+   ```sh
+   cd api
+   uv run uvicorn wilbur_api.main:create_app --factory --reload --port 8010
+   ```
+
+4. Open <http://localhost:8010/health/ready>. Both databases should show `ok`.
+
+### Checks
+
+Run these from `api/`:
+
+```sh
+uv run ruff format --check .
+uv run ruff check .
+uv run mypy
+uv run pytest                        # everything; needs the databases
+uv run pytest -m "not integration"   # no databases needed
+```
