@@ -5,11 +5,20 @@ from uuid import uuid4
 import pytest
 from alembic import command
 from alembic.config import Config
+from fastapi import FastAPI
+from httpx import ASGITransport, AsyncClient
 from sqlalchemy import Connection, text
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, create_async_engine
 from sqlalchemy.pool import NullPool
 
 from wilbur_api.config import Settings
+from wilbur_api.databases import Databases
+from wilbur_api.main import create_app
+
+ORIGIN = "https://wilbur.example"
+EMAIL = "traveler@example.com"
+OTHER_EMAIL = "friend@example.com"
+PASSWORD = "correct horse battery"
 
 ALEMBIC_INI = Path(__file__).resolve().parents[1] / "alembic.ini"
 
@@ -49,3 +58,38 @@ async def database(empty_database: AsyncEngine) -> AsyncEngine:
 async def session(database: AsyncEngine) -> AsyncIterator[AsyncSession]:
     async with AsyncSession(database, expire_on_commit=False) as session:
         yield session
+
+
+@pytest.fixture
+async def app(database: AsyncEngine) -> AsyncIterator[FastAPI]:
+    """The app, using temporary databases with the same name in Postgres and MongoDB."""
+    name = database.url.database or ""
+    assert name.startswith("wilbur_test_")
+    app = create_app(
+        Settings(
+            postgres_db=name,
+            mongo_db=name,
+            allowed_emails=frozenset({EMAIL, OTHER_EMAIL}),
+            allowed_origins=frozenset({ORIGIN}),
+            cookie_secure=True,
+        )
+    )
+    async with app.router.lifespan_context(app):
+        databases: Databases = app.state.databases
+        try:
+            yield app
+        finally:
+            await databases.mongo_client.drop_database(name)
+
+
+def browser(app: FastAPI) -> AsyncClient:
+    """A client with its own cookies."""
+    return AsyncClient(
+        transport=ASGITransport(app=app), base_url=ORIGIN, headers={"Origin": ORIGIN}
+    )
+
+
+@pytest.fixture
+async def client(app: FastAPI) -> AsyncIterator[AsyncClient]:
+    async with browser(app) as client:
+        yield client

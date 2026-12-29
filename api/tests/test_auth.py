@@ -1,41 +1,18 @@
 import asyncio
-from collections.abc import AsyncIterator
 from datetime import UTC, datetime, timedelta
 
 import pytest
-from httpx import ASGITransport, AsyncClient, Response
+from httpx import AsyncClient, Response
 from pydantic import ValidationError
 from sqlalchemy import func, select, update
-from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession
+from sqlalchemy.ext.asyncio import AsyncSession
 
+from tests.conftest import EMAIL, PASSWORD
 from wilbur_api.auth.sessions import COOKIE_NAME
 from wilbur_api.config import Settings
-from wilbur_api.main import create_app
 from wilbur_api.models import LoginAttempt, User, UserSession
 
 pytestmark = pytest.mark.integration
-
-ORIGIN = "https://wilbur.example"
-EMAIL = "traveler@example.com"
-PASSWORD = "correct horse battery"
-
-
-@pytest.fixture
-async def client(database: AsyncEngine) -> AsyncIterator[AsyncClient]:
-    settings = Settings(
-        postgres_db=database.url.database or "",
-        allowed_emails=frozenset({EMAIL, "friend@example.com"}),
-        allowed_origins=frozenset({ORIGIN}),
-        cookie_secure=True,
-    )
-    app = create_app(settings)
-    async with (
-        app.router.lifespan_context(app),
-        AsyncClient(
-            transport=ASGITransport(app=app), base_url=ORIGIN, headers={"Origin": ORIGIN}
-        ) as client,
-    ):
-        yield client
 
 
 async def register(client: AsyncClient, email: str = EMAIL, password: str = PASSWORD) -> Response:

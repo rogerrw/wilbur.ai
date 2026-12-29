@@ -16,7 +16,10 @@ class Databases:
         )
         self.session = async_sessionmaker(self.postgres, expire_on_commit=False)
         self.mongo_client: AsyncMongoClient[dict[str, Any]] = AsyncMongoClient(
-            **settings.mongo_options, serverSelectionTimeoutMS=3000, tz_aware=True
+            **settings.mongo_options,
+            serverSelectionTimeoutMS=3000,
+            tz_aware=True,
+            uuidRepresentation="standard",
         )
         self.mongo = self.mongo_client[settings.mongo_db]
 

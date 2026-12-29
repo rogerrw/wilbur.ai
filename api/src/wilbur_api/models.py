@@ -62,3 +62,17 @@ class LoginAttempt(Base):
     id: Mapped[int] = mapped_column(Identity(always=True), primary_key=True)
     email: Mapped[str] = mapped_column(String(254))
     attempted_at: Mapped[datetime] = mapped_column(index=True)
+
+
+class Chat(Base):
+    """Owner and title of a chat. Its messages are in MongoDB under the same ID."""
+
+    __tablename__ = "chats"
+    __table_args__ = (Index(None, "user_id", "updated_at"),)
+
+    id: Mapped[UUID] = mapped_column(primary_key=True, default=uuid4)
+    # No cascade: deleting only this row would leave the messages behind in MongoDB.
+    user_id: Mapped[UUID] = mapped_column(ForeignKey("users.id"))
+    title: Mapped[str | None] = mapped_column(String(60))
+    created_at: Mapped[datetime] = mapped_column(server_default=func.now())
+    updated_at: Mapped[datetime] = mapped_column(server_default=func.now())
