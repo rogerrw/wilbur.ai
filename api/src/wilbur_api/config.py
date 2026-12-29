@@ -28,7 +28,7 @@ class Settings(BaseSettings):
     mongo_db: str = "wilbur"
 
     allowed_emails: CommaSeparated = frozenset()
-    allowed_origins: CommaSeparated = frozenset({"http://localhost:3000", "http://localhost:8010"})
+    allowed_origins: CommaSeparated = frozenset({"http://localhost:3010", "http://localhost:8010"})
     cookie_secure: bool = True
 
     @field_validator("allowed_emails", "allowed_origins", mode="before")

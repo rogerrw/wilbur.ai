@@ -2,7 +2,7 @@
 
 Wilbur is an AI agent that searches for and books flights. Describe a trip in plain language, compare the options in a table, and book one after confirming the details.
 
-> **Status:** early development. The API runs, but only has health checks, sign-in and saved chats so far. There are no AI replies yet.
+> **Status:** early development. You can create an account and log in. The API can also save chats, but there are no AI replies yet.
 
 ## What the MVP will do
 
@@ -30,7 +30,7 @@ Bookings will use Duffel's test mode, so no real tickets are bought.
 
 ## Local setup
 
-You need Docker and [uv](https://docs.astral.sh/uv/).
+You need Docker, [uv](https://docs.astral.sh/uv/) and Node.js 24.15 or later.
 
 1. Copy the settings file. In `.env`, set both passwords and add your email to `ALLOWED_EMAILS`:
 
@@ -57,7 +57,15 @@ You need Docker and [uv](https://docs.astral.sh/uv/).
    uv run uvicorn wilbur_api.main:create_app --factory --reload --port 8010
    ```
 
-5. Open <http://localhost:8010/health/ready>. Both databases should show `ok`.
+5. In a second terminal, start the web app:
+
+   ```sh
+   cd web
+   npm install
+   npm run dev
+   ```
+
+6. Open <http://localhost:3010> and create an account. If something isn't working, check that both databases show `ok` at <http://localhost:8010/health/ready>.
 
 ### Changing the tables
 
@@ -78,3 +86,14 @@ uv run mypy
 uv run pytest                        # everything; needs the databases
 uv run pytest -m "not integration"   # no databases needed
 ```
+
+Run these from `web/`:
+
+```sh
+npm run lint
+npm run typecheck
+npm test
+npm run e2e   # browser tests; needs Google Chrome and the databases
+```
+
+The browser tests start their own servers and use temporary databases, so your own data isn't touched.
