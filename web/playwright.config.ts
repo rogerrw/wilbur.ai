@@ -12,7 +12,7 @@ export default defineConfig({
   use: { baseURL: WEB_URL, channel: "chrome", trace: "retain-on-failure" },
   webServer: [
     {
-      command: "exec uv run python scripts/e2e_server.py",
+      command: "exec uv run python -m scripts.e2e_server",
       cwd: "../api",
       url: `${API_URL}/health/ready`,
       gracefulShutdown: stop,

@@ -11,5 +11,5 @@ export async function fillIn(page: Page, email: string, password: string, button
 export async function register(page: Page, email: string) {
   await page.goto("/register");
   await fillIn(page, email, PASSWORD, "Create account");
-  await expect(page.getByRole("heading", { name: "Start your first chat" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Where are you going?" })).toBeVisible();
 }

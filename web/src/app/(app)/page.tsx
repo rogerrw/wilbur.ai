@@ -1,22 +1,19 @@
-import { NewChatButton } from "@/components/chat/new-chat-button";
+import { NewChat } from "@/components/chat/new-chat";
 import { SignedOut } from "@/components/chat/signed-out";
-import { getChats } from "@/lib/chat-data";
+import { getCurrentUser } from "@/lib/current-user";
 
 export const instant = false;
 
 export default async function HomePage() {
-  const chats = await getChats();
-  if (!chats) return <SignedOut />;
+  if (!(await getCurrentUser())) return <SignedOut />;
 
   return (
-    <main className="m-auto w-full max-w-sm px-6 py-16 text-center">
-      <h1 className="text-2xl font-semibold tracking-tight">
-        {chats.length ? "Choose a chat" : "Start your first chat"}
-      </h1>
-      <p className="mt-2 mb-6 text-muted-foreground">
-        {chats.length ? "Open one from the list, or start a new one." : "Use one chat for each trip."}
+    <main className="m-auto w-full max-w-2xl px-4 py-16 text-center">
+      <h1 className="text-2xl font-semibold tracking-tight">Where are you going?</h1>
+      <p className="mx-auto mt-2 mb-8 max-w-md text-balance text-muted-foreground">
+        Wilbur can help you plan a trip. It can&apos;t search for or book flights yet.
       </p>
-      <NewChatButton className="h-11 px-5" />
+      <NewChat />
     </main>
   );
 }

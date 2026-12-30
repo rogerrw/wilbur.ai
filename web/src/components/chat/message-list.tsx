@@ -6,13 +6,19 @@ function isTextPart(part: MessagePart): part is { type: "text"; text: string } {
   return part.type === "text" && typeof part.text === "string";
 }
 
-export function MessageList({ messages }: { messages: Message[] }) {
-  if (messages.length === 0) {
+type Props = {
+  messages: Message[];
+  /** The text so far of a reply being written, or null. */
+  reply?: string | null;
+};
+
+export function MessageList({ messages, reply = null }: Props) {
+  if (messages.length === 0 && reply === null) {
     return (
       <div className="m-auto max-w-sm px-6 py-10 text-center">
         <h2 className="text-xl font-semibold tracking-tight">No messages yet</h2>
         <p className="mt-2 text-muted-foreground">
-          This is where you&apos;ll tell Wilbur about your trip.
+          Tell Wilbur about your trip to get started.
         </p>
       </div>
     );
@@ -30,6 +36,19 @@ export function MessageList({ messages }: { messages: Message[] }) {
         {messages.map((message, index) => (
           <MessageItem key={index} message={message} />
         ))}
+        {reply !== null && (
+          <li className="grid min-w-0 gap-3 leading-relaxed">
+            {reply && (
+              <p className="whitespace-pre-wrap wrap-anywhere">
+                <span className="sr-only">Wilbur: </span>
+                {reply}
+              </p>
+            )}
+            <p role="status" className="text-sm text-muted-foreground motion-safe:animate-pulse">
+              Wilbur is writing…
+            </p>
+          </li>
+        )}
       </ol>
     </div>
   );
@@ -54,6 +73,9 @@ function MessageItem({ message }: { message: Message }) {
           {part.text}
         </p>
       ))}
+      {message.incomplete && (
+        <p className="text-sm text-muted-foreground">This reply was cut short.</p>
+      )}
     </li>
   );
 }

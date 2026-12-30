@@ -115,11 +115,12 @@ class Reply:
             self._log_failure(error)
         self._generating = False
 
-        result: Event
-        if failure or not text.strip():
-            result = Failed(failure or FAILED)
-        else:
-            result = await self._save(text, incomplete=incomplete)
+        result: Event = Failed(failure or FAILED)
+        if text.strip():
+            # The user has already seen this text, so keep it even if the reply failed.
+            saved = await self._save(text, incomplete=incomplete or failure is not None)
+            if failure is None or isinstance(saved, Failed):
+                result = saved
         # Release first, so that the chat is ready once the browser hears the reply is done.
         self._release()
         self._events.put_nowait(result)

@@ -105,8 +105,10 @@ The model decides whether results are good enough, whether to look up baggage or
 - The user's message is redacted and saved before the model is called. The model is only given saved messages.
 - One reply at a time per chat, and one model request at a time overall. Both are tracked in the API's memory, so the API runs as a single process and a restart clears them.
 - No Postgres connection is held while the model writes.
+- The stream is marked `no-transform`. Otherwise Next.js compresses it and delivers the whole reply at the end.
+- The web app creates a chat only when its first message is sent.
 - If the browser disconnects or the API shuts down normally, the model stops and the text so far is saved as `incomplete`. The same mark is used when a reply reaches its length limit.
-- If the model fails, returns nothing or takes longer than 3 minutes, the user sees an error. Their message is kept, but the partial reply is not.
+- If the model fails, returns nothing or takes longer than 3 minutes, the user sees an error. Their message is kept, and so is any text already written, marked `incomplete`.
 - The oldest messages are left out when a chat outgrows the model's context.
 
 ### Models

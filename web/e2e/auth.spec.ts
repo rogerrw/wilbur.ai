@@ -9,7 +9,7 @@ test("register, log out, and log back in", async ({ page }) => {
 
   await page.getByRole("link", { name: "Create an account" }).click();
   await fillIn(page, email, PASSWORD, "Create account");
-  await expect(page.getByRole("heading", { name: "Start your first chat" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Where are you going?" })).toBeVisible();
   await expect(page.getByText(email)).toBeVisible();
 
   await page.goto("/login");
@@ -23,7 +23,7 @@ test("register, log out, and log back in", async ({ page }) => {
   await fillIn(page, email, "not the password", "Log in");
   await expect(page.getByText("Wrong email or password")).toBeVisible();
   await fillIn(page, email, PASSWORD, "Log in");
-  await expect(page.getByRole("heading", { name: "Start your first chat" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Where are you going?" })).toBeVisible();
 });
 
 test("an email that isn't on the allowlist is refused", async ({ page }) => {

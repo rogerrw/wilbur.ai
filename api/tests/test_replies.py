@@ -89,6 +89,8 @@ async def test_reply_is_streamed_and_saved(client: AsyncClient, user_id: UUID) -
     chat_id = await new_chat(client)
     response = await client.post(f"/chats/{chat_id}/messages", json={"text": " To Tokyo "})
     assert response.headers["content-type"].startswith("text/event-stream")
+    # Without this, Next.js compresses the reply and delivers it all at the end.
+    assert "no-transform" in response.headers["cache-control"]
     events = [event async for event in read_events(response)]
     assert events[:-1] == [
         ("delta", {"text": "Where are you "}),
@@ -175,7 +177,11 @@ async def test_failure_is_reported_without_details(
     assert "internal" not in data["detail"]
     assert "RuntimeError" in caplog.text
     assert "private words" not in caplog.text
-    assert await saved(client, chat_id) == [("user", "private words", False)]
+    # The user has already seen this text, so it is kept.
+    assert await saved(client, chat_id) == [
+        ("user", "private words", False),
+        ("assistant", "Where are you flying from?", True),
+    ]
     model.error = None
     assert (await send(client, chat_id))[-1][0] == "done"
 
@@ -184,6 +190,16 @@ async def test_empty_reply_is_an_error(
     client: AsyncClient, user_id: UUID, model: FakeModel
 ) -> None:
     model.pieces = [" ", "\n"]
+    chat_id = await new_chat(client)
+    assert (await send(client, chat_id))[-1][0] == "error"
+    assert await saved(client, chat_id) == [("user", "Hi", False)]
+
+
+async def test_failure_before_any_text_saves_no_reply(
+    client: AsyncClient, user_id: UUID, model: FakeModel
+) -> None:
+    model.pieces = []
+    model.error = RuntimeError("broken")
     chat_id = await new_chat(client)
     assert (await send(client, chat_id))[-1][0] == "error"
     assert await saved(client, chat_id) == [("user", "Hi", False)]
@@ -199,6 +215,7 @@ async def test_slow_reply_is_stopped(
     assert name == "error"
     assert "too long" in data["detail"]
     assert model.running == 0
+    assert (await saved(client, chat_id))[1:] == [("assistant", "Where are you ", True)]
     model.unpaused.set()
     assert (await send(client, chat_id))[-1][0] == "done"
 

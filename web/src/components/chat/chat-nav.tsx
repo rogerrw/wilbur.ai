@@ -1,15 +1,16 @@
 "use client";
 
+import { PlusIcon } from "lucide-react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useRef } from "react";
 
 import { LogoutButton } from "@/components/auth/logout-button";
+import { buttonVariants } from "@/components/ui/button";
 import { chatTitle, type Chat } from "@/lib/chats";
 import { cn } from "@/lib/utils";
 
 import { DeleteChatButton } from "./delete-chat-button";
-import { NewChatButton } from "./new-chat-button";
 
 type Props = {
   chats: Chat[];
@@ -20,13 +21,21 @@ type Props = {
 
 export function ChatNav({ chats, email, onNavigate }: Props) {
   const { id: openChatId } = useParams();
-  const newChatRef = useRef<HTMLButtonElement>(null);
+  const newChatRef = useRef<HTMLAnchorElement>(null);
 
   return (
     <>
       <nav aria-label="Chats" className="flex min-h-0 flex-1 flex-col">
         <div className="px-3 pb-3">
-          <NewChatButton ref={newChatRef} onCreated={onNavigate} className="h-10 w-full" />
+          <Link
+            ref={newChatRef}
+            href="/"
+            onClick={onNavigate}
+            className={cn(buttonVariants(), "h-10 w-full")}
+          >
+            <PlusIcon aria-hidden="true" />
+            New chat
+          </Link>
         </div>
         {chats.length === 0 ? (
           <p className="px-5 py-2 text-sm text-muted-foreground">No chats yet</p>

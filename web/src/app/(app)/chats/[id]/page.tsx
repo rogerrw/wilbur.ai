@@ -1,8 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
-import { Composer } from "@/components/chat/composer";
-import { MessageList } from "@/components/chat/message-list";
+import { Conversation } from "@/components/chat/conversation";
 import { SignedOut } from "@/components/chat/signed-out";
 import { getChat } from "@/lib/chat-data";
 import { chatTitle } from "@/lib/chats";
@@ -22,8 +21,7 @@ export default async function ChatPage({ params }: PageProps<"/chats/[id]">) {
   return (
     <main className="flex min-h-0 flex-1 flex-col">
       <h1 className="truncate border-b px-6 py-4 font-medium max-md:sr-only">{chatTitle(chat)}</h1>
-      <MessageList messages={chat.messages} />
-      <Composer />
+      <Conversation chatId={chat.id} messages={chat.messages} />
     </main>
   );
 }

@@ -3,7 +3,7 @@ from datetime import datetime
 from typing import Annotated, Any, Literal
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, Request, status
+from fastapi import APIRouter, Depends, Request, Response, status
 from fastapi.responses import JSONResponse
 from fastapi.sse import EventSourceResponse, ServerSentEvent
 from pydantic import BaseModel, ConfigDict, StringConstraints
@@ -109,8 +109,11 @@ async def start_reply(
     db: DbDep,
     mongo: MongoDep,
     replies: RepliesDep,
+    response: Response,
 ) -> AsyncIterator[Reply]:
     """Save the user's message and start the reply. Errors here come before the stream."""
+    # Stops proxies such as Next.js from compressing the stream, which would hold it back.
+    response.headers["Cache-Control"] = "no-transform"
     # Check the owner first, so that a stranger can't tell that a reply is in progress.
     await store.get_chat(db, user_id=user.id, chat_id=chat_id)
     reply = replies.begin(user_id=user.id, chat_id=chat_id)

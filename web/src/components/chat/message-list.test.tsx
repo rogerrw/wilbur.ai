@@ -60,6 +60,14 @@ describe("MessageList", () => {
     expect(screen.getAllByRole("listitem")).toHaveLength(1);
   });
 
+  it("marks a reply that was cut short", () => {
+    const cut = { ...message("assistant", text("You could fly")), incomplete: true };
+    render(<MessageList messages={[cut, message("assistant", text("Done."))]} />);
+    const [first, second] = screen.getAllByRole("listitem");
+    expect(first.textContent).toContain("This reply was cut short");
+    expect(second.textContent).not.toContain("cut short");
+  });
+
   it("says when there are no messages", () => {
     render(<MessageList messages={[]} />);
     expect(screen.getByText("No messages yet")).toBeTruthy();

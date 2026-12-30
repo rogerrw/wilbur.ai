@@ -3,7 +3,6 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { Chat } from "@/lib/chats";
-import { reloadTo } from "@/lib/navigation";
 
 import { ChatNav } from "./chat-nav";
 
@@ -87,43 +86,15 @@ describe("the chat list", () => {
 });
 
 describe("starting a chat", () => {
-  const start = () => userEvent.click(screen.getByRole("button", { name: "New chat" }));
-
-  it("creates it, opens it and updates the list", async () => {
-    reply(201, chat("created", null));
+  it("opens a blank page without creating anything", async () => {
     renderNav();
-    await start();
-    expect(fetchMock).toHaveBeenCalledExactlyOnceWith("/api/chats", { method: "POST" });
-    await waitFor(() => expect(router.push).toHaveBeenCalledWith("/chats/created"));
-    expect(router.refresh).toHaveBeenCalledOnce();
+    const nav = screen.getByRole("navigation", { name: "Chats" });
+    const link = within(nav).getAllByRole("link")[0];
+    expect(link.textContent).toBe("New chat");
+    expect(link.getAttribute("href")).toBe("/");
+    await userEvent.click(link);
     expect(onNavigate).toHaveBeenCalledOnce();
-  });
-
-  it.each([
-    ["the server fails", () => reply(500, {})],
-    ["the network fails", () => fetchMock.mockRejectedValue(new TypeError("Failed to fetch"))],
-  ])("stays put and explains when %s", async (_, arrange) => {
-    arrange();
-    renderNav();
-    await start();
-    expect((await screen.findByRole("alert")).textContent).toContain("Couldn't start a chat");
-    expect(router.push).not.toHaveBeenCalled();
-    expect(screen.getByRole("button", { name: "New chat" })).toHaveProperty("disabled", false);
-  });
-
-  it("creates one chat however often it is clicked", async () => {
-    fetchMock.mockReturnValue(new Promise(() => {}));
-    renderNav();
-    await start();
-    await start();
-    expect(fetchMock).toHaveBeenCalledOnce();
-  });
-
-  it("goes to login with a full page load if the session has ended", async () => {
-    reply(401, { detail: "Not signed in" });
-    renderNav();
-    await start();
-    await waitFor(() => expect(reloadTo).toHaveBeenCalledWith("/login"));
+    expect(fetchMock).not.toHaveBeenCalled();
   });
 });
 

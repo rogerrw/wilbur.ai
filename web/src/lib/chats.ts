@@ -12,6 +12,8 @@ export type Message = {
   role: "user" | "assistant";
   parts: MessagePart[];
   created_at: string;
+  /** A reply that was cut short. */
+  incomplete?: boolean;
 };
 
 export type ChatWithMessages = Chat & { messages: Message[] };

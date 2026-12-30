@@ -11,6 +11,7 @@ import type { Chat } from "@/lib/chats";
 import { cn } from "@/lib/utils";
 
 import { ChatNav } from "./chat-nav";
+import { ReplyProvider } from "./replies";
 
 type Props = { chats: Chat[]; email: string; children: ReactNode };
 
@@ -41,7 +42,9 @@ export function AppShell({ chats, email, children }: Props) {
         </Sheet>
         <HomeLink />
       </header>
-      <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto">{children}</div>
+      <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto">
+        <ReplyProvider>{children}</ReplyProvider>
+      </div>
     </div>
   );
 }
