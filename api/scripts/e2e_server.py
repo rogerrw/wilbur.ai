@@ -3,15 +3,20 @@
 import asyncio
 import signal
 import sys
+from collections.abc import AsyncIterator
 from pathlib import Path
+from typing import Any
 
 import uvicorn
 from alembic import command
 from alembic.config import Config
+from langchain_core.messages import BaseMessage
+from langchain_core.outputs import ChatGenerationChunk
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import create_async_engine
 from sqlalchemy.pool import NullPool
 
+from tests.fake_model import FakeModel
 from wilbur_api.config import Settings
 from wilbur_api.databases import Databases
 from wilbur_api.main import create_app
@@ -21,6 +26,19 @@ DATABASE = "wilbur_e2e"
 API_PORT = 8011
 WEB_ORIGIN = "http://localhost:3011"
 EMAIL_COUNT = 20
+
+
+class ScriptedModel(FakeModel):
+    """Writes slowly enough to watch, and fails if the message says "fail"."""
+
+    async def _astream(
+        self, messages: list[BaseMessage], *args: Any, **kwargs: Any
+    ) -> AsyncIterator[ChatGenerationChunk]:
+        self.pieces = ["Where are you ", "flying ", "from?"]
+        self.error = RuntimeError("asked to fail") if "fail" in messages[-1].text else None
+        async for chunk in super()._astream(messages, *args, **kwargs):
+            yield chunk
+            await asyncio.sleep(0.5)
 
 
 async def drop_databases(settings: Settings, *, recreate: bool) -> None:
@@ -58,7 +76,7 @@ def main() -> None:
     asyncio.run(drop_databases(settings, recreate=True))
     try:
         asyncio.run(migrate(settings))
-        uvicorn.run(create_app(settings), port=API_PORT, log_level="warning")
+        uvicorn.run(create_app(settings, ScriptedModel()), port=API_PORT, log_level="warning")
     finally:
         asyncio.run(drop_databases(settings, recreate=False))
 

@@ -29,7 +29,7 @@ class ChatNotFound(LookupError):
     """The chat does not exist or belongs to someone else."""
 
 
-async def _get_chat(
+async def get_chat(
     db: AsyncSession, *, user_id: UUID, chat_id: UUID, for_update: bool = False
 ) -> Chat:
     query = select(Chat).where(Chat.id == chat_id, Chat.user_id == user_id)
@@ -54,7 +54,7 @@ async def list_chats(db: AsyncSession, *, user_id: UUID) -> Sequence[Chat]:
 async def open_chat(
     db: AsyncSession, mongo: Mongo, *, user_id: UUID, chat_id: UUID
 ) -> tuple[Chat, list[dict[str, Any]]]:
-    chat = await _get_chat(db, user_id=user_id, chat_id=chat_id)
+    chat = await get_chat(db, user_id=user_id, chat_id=chat_id)
     messages = await mongo[MESSAGES].find({"chat_id": chat_id}).sort(_MESSAGE_ORDER).to_list()
     return chat, messages
 
@@ -65,29 +65,40 @@ def _title_from(text: str) -> str:
 
 
 async def add_message(
-    db: AsyncSession, mongo: Mongo, *, user_id: UUID, chat_id: UUID, role: Role, text: str
-) -> None:
+    db: AsyncSession,
+    mongo: Mongo,
+    *,
+    user_id: UUID,
+    chat_id: UUID,
+    role: Role,
+    text: str,
+    incomplete: bool = False,
+) -> dict[str, Any]:
+    """Save a message and return it. A reply that was cut short is marked incomplete."""
     # The row lock stops a delete from finishing midway and leaving this message behind.
-    chat = await _get_chat(db, user_id=user_id, chat_id=chat_id, for_update=True)
+    chat = await get_chat(db, user_id=user_id, chat_id=chat_id, for_update=True)
     text = redact(text)
     if chat.title is None and role == "user":
         chat.title = _title_from(text) or None
         # Does nothing if the index already exists.
         await mongo[MESSAGES].create_index([("chat_id", ASCENDING), *_MESSAGE_ORDER])
     chat.updated_at = func.now()
-    await mongo[MESSAGES].insert_one(
-        {
-            "chat_id": chat_id,
-            "role": role,
-            "parts": [{"type": "text", "text": text}],
-            "created_at": datetime.now(UTC),
-        }
-    )
+    now = datetime.now(UTC)
+    message = {
+        "chat_id": chat_id,
+        "role": role,
+        "parts": [{"type": "text", "text": text}],
+        # MongoDB keeps milliseconds, so return the same time that will be read back.
+        "created_at": now.replace(microsecond=now.microsecond // 1000 * 1000),
+        "incomplete": incomplete,
+    }
+    await mongo[MESSAGES].insert_one(message)
     await db.commit()
+    return message
 
 
 async def delete_chat(db: AsyncSession, mongo: Mongo, *, user_id: UUID, chat_id: UUID) -> None:
-    chat = await _get_chat(db, user_id=user_id, chat_id=chat_id, for_update=True)
+    chat = await get_chat(db, user_id=user_id, chat_id=chat_id, for_update=True)
     # Messages go first. If this fails, the chat is still listed and can be deleted again.
     await mongo[MESSAGES].delete_many({"chat_id": chat_id})
     await db.delete(chat)

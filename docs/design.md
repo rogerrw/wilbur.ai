@@ -1,6 +1,6 @@
 # Wilbur design
 
-Status: draft, 2026-12-29. No code exists yet.
+Status: draft, 2026-12-30. Sign-in, saved chats and plain conversation with the model are built. Tools, flight search and booking are not.
 
 Wilbur is an AI agent that searches for flights and books them from a chat. This document covers the MVP: what it does, how it is built, and the order we build it in.
 
@@ -91,7 +91,7 @@ The model decides whether results are good enough, whether to look up baggage or
 
 - Tools take the user's identity from the server session, never from model arguments.
 - Offer and booking IDs are ours, and each lookup checks that the ID belongs to the current user.
-- The prompt includes today's date and the user's time zone so that "next Friday" resolves correctly.
+- The prompt includes today's date and the next two weeks with weekdays, because small models get weekdays wrong. It uses the server's time zone for now; the browser needs to send the user's before Wilbur is hosted elsewhere.
 - If origin, destination or departure date is missing, the agent asks. For a round trip it also needs a return date.
 
 ### When a turn ends
@@ -99,6 +99,17 @@ The model decides whether results are good enough, whether to look up baggage or
 - The model answers or asks a question.
 - A limit is hit. Starting values, to be tuned: 8 model calls, 4 flight searches, 2 retries for temporary search errors.
 - Nothing matches. The agent says so and suggests a specific change, such as a nearby airport or another date.
+
+### Replies
+
+- The user's message is redacted and saved before the model is called. The model is only given saved messages.
+- One reply at a time per chat, and one model request at a time overall. Both are tracked in the API's memory, so the API runs as a single process and a restart clears them.
+- No Postgres connection is held while the model writes.
+- The stream is marked `no-transform`. Otherwise Next.js compresses it and delivers the whole reply at the end.
+- The web app creates a chat only when its first message is sent.
+- If the browser disconnects or the API shuts down normally, the model stops and the text so far is saved as `incomplete`. The same mark is used when a reply reaches its length limit.
+- If the model fails, returns nothing or takes longer than 3 minutes, the user sees an error. Their message is kept, and so is any text already written, marked `incomplete`.
+- The oldest messages are left out when a chat outgrows the model's context.
 
 ### Models
 
@@ -242,9 +253,9 @@ Wilbur never stores card numbers. Test-mode bookings use Duffel's test balance, 
 
 | Collection | Key contents |
 |---|---|
-| `messages` | Chat ID, role, content parts (text, result-set reference, booking reference) |
+| `messages` | Chat ID, role, content parts (text, result-set reference, booking reference), whether it is incomplete |
 | `search_results` | Chat ID, query, normalized offers, fetch time |
-| Agent checkpoints | Managed by [`langgraph-checkpoint-mongodb`](https://pypi.org/project/langgraph-checkpoint-mongodb/) |
+| Agent checkpoints | Not used yet: saved messages are all that plain conversation needs. Planned with tools, using [`langgraph-checkpoint-mongodb`](https://pypi.org/project/langgraph-checkpoint-mongodb/). Deleting a chat must then delete these too |
 
 ### Rules across both
 
@@ -259,7 +270,7 @@ Wilbur never stores card numbers. Test-mode bookings use Duffel's test balance, 
 |---|---|
 | `POST /auth/register`, `/auth/login`, `/auth/logout`; `GET /auth/me` | Sessions |
 | `GET, POST /chats`; `GET, DELETE /chats/{id}` | Chat list and history |
-| `POST /chats/{id}/messages` | Send a message; streams the reply over SSE |
+| `POST /chats/{id}/messages` | Send a message; streams the reply over SSE as `delta` events, then `done` or `error` |
 | `GET, PATCH /profile` | Traveler details |
 | `GET /bookings`, `GET /bookings/{id}` | History, status and confirmation card |
 | `POST /bookings/{id}/confirm` | Submit; includes the total the user saw |
@@ -298,7 +309,7 @@ docs/    Design documents
 | Question | Needed by |
 |---|---|
 | Which local model is reliable enough at tool calls? | Milestone 3 |
-| Does the MongoDB checkpointer work well with async graphs? | Milestone 2 |
+| Does the MongoDB checkpointer work well with async graphs? A quick test passed with version 0.5.1. It runs a synchronous MongoDB client in threads, so it needs its own client next to ours | Milestone 3 |
 | Can Duffel orders be looked up reliably by our metadata? | Milestone 5 |
 | How are KTNs passed to Duffel, and for which airlines? | Milestone 5 |
 | Which airlines can our Duffel account book, especially Delta and Southwest? | Before live use |

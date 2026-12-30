@@ -6,13 +6,13 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { UNAVAILABLE } from "@/lib/errors";
 import { reloadTo } from "@/lib/navigation";
 
 export type AuthMode = "login" | "register";
 
 const MIN_PASSWORD_LENGTH = 12;
 const PASSWORD_RULE = "Check your password. It needs 12 to 128 characters.";
-const UNAVAILABLE = "Wilbur isn't responding. Try again in a moment.";
 
 const ACTIONS = {
   login: { label: "Log in", pending: "Logging in…" },
