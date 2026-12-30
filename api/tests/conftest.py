@@ -1,6 +1,7 @@
 from collections.abc import AsyncIterator
 from pathlib import Path
-from uuid import uuid4
+from typing import Any
+from uuid import UUID, uuid4
 
 import pytest
 from alembic import command
@@ -11,6 +12,7 @@ from sqlalchemy import Connection, text
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, create_async_engine
 from sqlalchemy.pool import NullPool
 
+from tests.fake_model import FakeModel
 from wilbur_api.config import Settings
 from wilbur_api.databases import Databases
 from wilbur_api.main import create_app
@@ -61,7 +63,12 @@ async def session(database: AsyncEngine) -> AsyncIterator[AsyncSession]:
 
 
 @pytest.fixture
-async def app(database: AsyncEngine) -> AsyncIterator[FastAPI]:
+def model() -> FakeModel:
+    return FakeModel()
+
+
+@pytest.fixture
+async def app(database: AsyncEngine, model: FakeModel) -> AsyncIterator[FastAPI]:
     """The app, using temporary databases with the same name in Postgres and MongoDB."""
     name = database.url.database or ""
     assert name.startswith("wilbur_test_")
@@ -72,7 +79,8 @@ async def app(database: AsyncEngine) -> AsyncIterator[FastAPI]:
             allowed_emails=frozenset({EMAIL, OTHER_EMAIL}),
             allowed_origins=frozenset({ORIGIN}),
             cookie_secure=True,
-        )
+        ),
+        model,
     )
     async with app.router.lifespan_context(app):
         databases: Databases = app.state.databases
@@ -93,3 +101,43 @@ def browser(app: FastAPI) -> AsyncClient:
 async def client(app: FastAPI) -> AsyncIterator[AsyncClient]:
     async with browser(app) as client:
         yield client
+
+
+async def sign_up(client: AsyncClient, email: str) -> UUID:
+    response = await client.post("/auth/register", json={"email": email, "password": PASSWORD})
+    assert response.status_code == 201
+    return UUID(response.json()["id"])
+
+
+@pytest.fixture
+async def user_id(client: AsyncClient) -> UUID:
+    """Signs `client` in."""
+    return await sign_up(client, EMAIL)
+
+
+@pytest.fixture
+async def stranger(app: FastAPI) -> AsyncIterator[AsyncClient]:
+    """A second signed-in user."""
+    async with browser(app) as client:
+        await sign_up(client, OTHER_EMAIL)
+        yield client
+
+
+@pytest.fixture
+def databases(app: FastAPI) -> Databases:
+    databases: Databases = app.state.databases
+    return databases
+
+
+async def new_chat(client: AsyncClient) -> str:
+    response = await client.post("/chats")
+    assert response.status_code == 201
+    chat_id: str = response.json()["id"]
+    return chat_id
+
+
+async def open_chat(client: AsyncClient, chat_id: str) -> dict[str, Any]:
+    response = await client.get(f"/chats/{chat_id}")
+    assert response.status_code == 200
+    body: dict[str, Any] = response.json()
+    return body

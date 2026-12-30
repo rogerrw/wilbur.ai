@@ -31,6 +31,11 @@ class Settings(BaseSettings):
     allowed_origins: CommaSeparated = frozenset({"http://localhost:3010", "http://localhost:8010"})
     cookie_secure: bool = True
 
+    ollama_url: str = "http://127.0.0.1:11434"
+    ollama_model: str = "qwen3.5:9b"
+    # In tokens. The instructions and the longest reply need about 3,000 of them.
+    ollama_context: int = Field(default=8192, ge=4096)
+
     @field_validator("allowed_emails", "allowed_origins", mode="before")
     @classmethod
     def split_commas(cls, value: object) -> object:
