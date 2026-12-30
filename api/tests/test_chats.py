@@ -1,16 +1,14 @@
-from collections.abc import AsyncIterator, Awaitable, Callable
-from typing import Any
+from collections.abc import Awaitable, Callable
 from unittest.mock import AsyncMock, MagicMock
 from uuid import UUID, uuid4
 
 import pytest
-from fastapi import FastAPI
 from httpx import AsyncClient
 from pymongo.errors import ConnectionFailure
 from sqlalchemy import delete
 from sqlalchemy.exc import IntegrityError
 
-from tests.conftest import EMAIL, OTHER_EMAIL, PASSWORD, browser
+from tests.conftest import new_chat, open_chat
 from wilbur_api.chats.store import ChatNotFound, Role, add_message, delete_chat
 from wilbur_api.databases import Databases
 from wilbur_api.models import User
@@ -18,32 +16,6 @@ from wilbur_api.models import User
 pytestmark = pytest.mark.integration
 
 Say = Callable[..., Awaitable[None]]
-
-
-async def sign_up(client: AsyncClient, email: str) -> UUID:
-    response = await client.post("/auth/register", json={"email": email, "password": PASSWORD})
-    assert response.status_code == 201
-    return UUID(response.json()["id"])
-
-
-@pytest.fixture
-async def user_id(client: AsyncClient) -> UUID:
-    """Signs `client` in."""
-    return await sign_up(client, EMAIL)
-
-
-@pytest.fixture
-async def stranger(app: FastAPI) -> AsyncIterator[AsyncClient]:
-    """A second signed-in user."""
-    async with browser(app) as client:
-        await sign_up(client, OTHER_EMAIL)
-        yield client
-
-
-@pytest.fixture
-def databases(app: FastAPI) -> Databases:
-    databases: Databases = app.state.databases
-    return databases
 
 
 @pytest.fixture
@@ -57,20 +29,6 @@ def say(databases: Databases, user_id: UUID) -> Say:
             )
 
     return say
-
-
-async def new_chat(client: AsyncClient) -> str:
-    response = await client.post("/chats")
-    assert response.status_code == 201
-    chat_id: str = response.json()["id"]
-    return chat_id
-
-
-async def open_chat(client: AsyncClient, chat_id: str) -> dict[str, Any]:
-    response = await client.get(f"/chats/{chat_id}")
-    assert response.status_code == 200
-    body: dict[str, Any] = response.json()
-    return body
 
 
 async def listed(client: AsyncClient) -> list[str]:
