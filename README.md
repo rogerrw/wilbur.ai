@@ -2,7 +2,7 @@
 
 Wilbur is an AI agent that searches for and books flights. Describe a trip in plain language, compare the options in a table, and book one after confirming the details.
 
-> **Status:** early development. You can create an account and log in. The API can also save chats, but there are no AI replies yet.
+> **Status:** early development. You can create an account, log in, and start, open and delete chats. You can't send messages yet.
 
 ## What the MVP will do
 
