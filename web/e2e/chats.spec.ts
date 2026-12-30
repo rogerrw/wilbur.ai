@@ -52,8 +52,11 @@ test("a chat is created by its first message, and the reply arrives in pieces", 
   await say(page, "Seattle");
   await expect(messages(page)).toHaveCount(4);
   await expect(messages(page).last()).toContainText(REPLY);
+  // Reloading before the reply is finished would cut it short.
+  await expect(page.getByText("Wilbur is writing…")).toBeHidden();
   await page.reload();
   await expect(messages(page)).toHaveCount(4);
+  await expect(page.getByText("This reply was cut short.")).toBeHidden();
 });
 
 test("a reply carries on while another chat is open", async ({ page }) => {
